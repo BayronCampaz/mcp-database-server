@@ -61,9 +61,10 @@ if (args.includes('--sqlserver')) {
     server: '',
     database: '',
     user: undefined,
-    password: undefined
+    password: undefined,
+    encrypt: undefined
   };
-  
+
   // Parse SQL Server connection parameters
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--server' && i + 1 < args.length) {
@@ -76,6 +77,8 @@ if (args.includes('--sqlserver')) {
       connectionInfo.password = args[i + 1];
     } else if (args[i] === '--port' && i + 1 < args.length) {
       connectionInfo.port = parseInt(args[i + 1], 10);
+    } else if (args[i] === '--encrypt') {
+      connectionInfo.encrypt = true;
     }
   }
   

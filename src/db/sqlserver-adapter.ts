@@ -17,21 +17,39 @@ export class SqlServerAdapter implements DbAdapter {
     password?: string;
     port?: number;
     trustServerCertificate?: boolean;
+    encrypt?: boolean;
     options?: any;
   }) {
     this.server = connectionInfo.server;
     this.database = connectionInfo.database;
-    
+
+    // Parse server name to check for named instance
+    const serverParts = connectionInfo.server.split('\\');
+    const serverName = serverParts[0];
+    const instanceName = serverParts[1];
+
+    // Auto-detect Azure SQL Database and enable encryption
+    const isAzureSql = serverName.toLowerCase().endsWith('.database.windows.net');
+    const shouldEncrypt = connectionInfo.encrypt ?? isAzureSql;
+
     // Create SQL Server connection config
     this.config = {
-      server: connectionInfo.server,
+      server: serverName,
       database: connectionInfo.database,
-      port: connectionInfo.port || 1433,
       options: {
-        trustServerCertificate: connectionInfo.trustServerCertificate ?? true,
+        trustServerCertificate: connectionInfo.trustServerCertificate ?? !isAzureSql,
+        instanceName: instanceName, // Add instance name if present
+        encrypt: shouldEncrypt,
         ...connectionInfo.options
       }
     };
+    
+    // Only set port if explicitly provided and no instance name
+    if (connectionInfo.port && !instanceName) {
+      this.config.port = connectionInfo.port;
+    } else if (!instanceName) {
+      this.config.port = 1433; // Default port only for non-named instances
+    }
 
     // Add authentication options
     if (connectionInfo.user && connectionInfo.password) {
